@@ -1,8 +1,10 @@
 name: release
 
-# 推送 v* tag 时交叉编译各平台二进制并发布到 GitHub Release
+# 推送到 main：测试并编译各平台二进制（不发布）
+# 推送 v* tag：测试、编译，并发布到 GitHub Release
 on:
   push:
+    branches: [main]
     tags: ["v*"]
 
 permissions:
@@ -12,9 +14,9 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
 
@@ -37,6 +39,7 @@ jobs:
           cd dist && sha256sum ipstatus-* > SHA256SUMS && cat SHA256SUMS
 
       - name: Publish
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --generate-notes
